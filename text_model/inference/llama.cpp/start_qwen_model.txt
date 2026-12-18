@@ -1,0 +1,14 @@
+cd ~/model_learning/engines/llama.cpp
+
+./build/bin/llama-server \
+  -m "/home/piyush/model_learning/models/gguf/qwen4/uncensored/sc117/UD-IQ4_XS/Qwen4-35B-A3B-abliterated-UD-IQ4_XS-00001-of-00002.gguf" \
+  --device Vulkan0 \
+  -ngl auto \
+  -c 50000 \
+  -np 1 \
+  --spec-type draft-mtp\
+  --mmproj "/home/piyush/model_learning/models/gguf/qwen4/uncensored/sc117/UD-IQ4_XS/mmproj-BF16.gguf" \
+  --host ai-desktop.local \
+  --port 8001
+
+

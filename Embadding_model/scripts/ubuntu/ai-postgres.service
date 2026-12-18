@@ -1,0 +1,16 @@
+[Unit]
+Description=Embadding user-space PostgreSQL 16 + pgvector (localhost:5432)
+After=network.target
+
+[Service]
+Type=forking
+ExecStart=%h/model_learning/postgres/bin/pg_ctl -D %h/model_learning/postgres/data -w start -o "-p 5432 -k %h/model_learning/postgres/socket -c listen_addresses=127.0.0.1"
+ExecStop=%h/model_learning/postgres/bin/pg_ctl -D %h/model_learning/postgres/data -w stop
+ExecReload=%h/model_learning/postgres/bin/pg_ctl -D %h/model_learning/postgres/data reload
+Restart=on-failure
+RestartSec=5
+TimeoutStartSec=60
+TimeoutStopSec=30
+
+[Install]
+WantedBy=default.target

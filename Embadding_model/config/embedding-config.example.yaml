@@ -1,0 +1,41 @@
+# embedding-config.example.yaml
+# Example settings for the embedding server (llama-server + Qwen3-Embedding).
+# The LIVE copy is ~/model_learning/embedding_service/config/embedding.env
+# (shell KEY=*** format — this YAML mirrors it for documentation).
+# See docs/03-embedding-installation.md and docs/04-vulkan-configuration.md.
+
+embedding_server:
+  # --- model ---
+  model_path: "~/model_learning/models/gguf/embedding/Qwen3-Embedding-0.6B-Q8_0.gguf"
+  model_sha256: "06507c7b42688469c4e7298b0a1e16deff06caf291cf0a5b278c308249c3e439"
+  api_alias: "qwen-embedding"          # the model id clients must use
+  context_size: 8192                   # >= longest chunk (800) with margin
+  physical_batch: 8192                 # -ub, matches context for single-slot
+  parallel_slots: 1                    # -np 1 (single-slot workload)
+  pooling: "last"                      # confirmed for this model (pooling_type 3)
+  embeddings_output: true              # /v1/embeddings endpoint
+
+  # --- network ---
+  host: "127.0.0.1"                    # localhost only; SSH-forwarded to laptop
+  port: 8002
+
+  # --- device selection (measured — see benchmarks/benchmark-summary.md) ---
+  # FINAL: CPU 2 threads (iGPU was 3.2-15.6x slower for this 0.6B model).
+  n_gpu_layers: 0                      # 0 = CPU-only
+  device: ""                           # empty = no --device flag (CPU)
+  threads: 2                           # fastest at low latency, ~35% of one core
+
+  # --- iGPU fallback (alternative, documented switch) ---
+  # n_gpu_layers: 99
+  # device: "Vulkan1"                  # Ryzen iGPU (NOT Vulkan0 = RX 7900 XTX)
+  # threads: 2
+
+  # --- service management ---
+  systemd_unit: "ai-embedding.service"   # systemd USER unit (no root)
+  log_file: "~/model_learning/embedding_service/logs/embedding.service.log"
+  restart: "on-failure"
+  restart_sec: 5
+
+  # --- what this server must never touch ---
+  # main LLM (:8001, Vulkan0) and ComfyUI (:8188) run independently;
+  # never use broad `pkill llama-server`.

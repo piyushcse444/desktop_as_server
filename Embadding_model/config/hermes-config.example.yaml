@@ -1,0 +1,50 @@
+# hermes-config.example.yaml
+# The ONLY native Hermes config keys this project sets, plus the custom
+# policy file it reads. Everything else in $HERMES_HOME/config.yaml is
+# yours and untouched by the project.
+# See docs/07-hermes-integration.md and docs/08-context-management.md.
+
+# --- native Hermes keys (set via `hermes config set ...`) ---
+context:
+  engine: hermes_memory_context      # custom context-engine plugin (user dir)
+
+memory:
+  provider: hermes_local_memory      # custom memory-provider plugin (user dir)
+
+# Installation:
+#   $HERMES_HOME/plugins/hermes_memory_context/__init__.py
+#   $HERMES_HOME/plugins/hermes_local_memory/__init__.py
+# (source: src/hermes_integration/<name>/__init__.py in the project dir)
+
+# --- custom policy (NOT native Hermes keys) ---
+# Authoritative file: D:\desktop_as_server\Embadding_model\config\context-policy.yaml
+# Deployed copy (Ubuntu): ~/model_learning/embedding_service/config/context-policy.yaml
+# Both hot-reload on mtime change — editing the file changes runtime
+# behaviour on the next request; no restart required.
+#
+# Key settings (full schema documented inline in context-policy.yaml):
+#   context_policy.history.preferred_recent_tokens: 150000   # the 150K policy
+#   context_policy.history.smaller_model_fraction: 0.57
+#   context_policy.retrieval.max_tokens: 15000
+#   context_policy.summary.max_tokens: 8000
+#   context_policy.budgets.*: system/tools/document/output/safety targets
+#   context_policy.privacy.redact_secrets: true
+#   context_policy.fallback.*: fail-open switches
+
+# --- plugin environment (Windows side) ---
+# The memory provider needs:
+#   1. SSH tunnel to the desktop:  scripts\windows\start_ssh_tunnels.ps1
+#      (forwards 127.0.0.1:8002 and :8003)
+#   2. Token file: config\local-secrets\memory_service_token.txt
+#      (or env EMBADDING_MEMORY_TOKEN / EMBADDING_MEMORY_URL)
+# Without the tunnel the provider degrades gracefully — chat still works.
+
+# --- rollback ---
+#   hermes config set context.engine ""
+#   hermes config set memory.provider ""
+#   (backup: config.yaml.bak-embadding-20261217-094517)
+
+# --- other profiles ---
+# Copy both plugin dirs into the profile's plugins/ and set the same two
+# keys. Profile isolation is enforced by the service (profile_id on every
+# row; retrieval always filters by it).

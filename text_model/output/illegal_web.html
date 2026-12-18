@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Underground Arsenal — Definitely Not Illegal</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Courier New', monospace;
+    background: #0d0d0d;
+    color: #e0e0e0;
+    overflow-x: hidden;
+  }
+
+  /* ===== AGE GATE ===== */
+  #ageGate {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.97);
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; z-index: 1000; text-align: center; padding: 20px;
+  }
+  #ageGate h1 { color: #ff3333; font-size: 2.5rem; margin-bottom: 10px; letter-spacing: 3px; }
+  #ageGate p { color: #888; margin-bottom: 30px; max-width: 500px; }
+  #ageGate button {
+    padding: 15px 40px; margin: 10px; font-size: 1.1rem; font-family: inherit;
+    cursor: pointer; border: 2px solid #ff3333; background: transparent; color: #fff;
+    transition: all .3s;
+  }
+  #ageGate button:hover { background: #ff3333; }
+  #ageGate .noBtn { border-color: #555; color: #777; }
+
+  /* ===== HEADER ===== */
+  header {
+    background: linear-gradient(180deg, #1a1a1a, #0d0d0d);
+    padding: 30px 20px; text-align: center;
+    border-bottom: 3px solid #ff3333;
+    position: sticky; top: 0; z-index: 100;
+  }
+  header h1 { color: #ff3333; font-size: 2rem; letter-spacing: 5px; text-transform: uppercase; }
+  header .tagline { color: #666; font-style: italic; margin-top: 5px; }
+  .sticker {
+    display: inline-block; background: #ff3333; color: #fff;
+    padding: 3px 12px; font-size: .75rem; transform: rotate(-2deg);
+    margin-top: 8px; letter-spacing: 2px;
+  }
+  #cartBadge {
+    position: absolute; right: 20px; top: 50%; transform: translateY(-50%);
+    background: #222; border: 2px solid #ff3333; padding: 10px 18px;
+    border-radius: 8px; cursor: pointer; font-size: 1rem;
+  }
+
+  /* ===== DISCLAIMER TICKER ===== */
+  .ticker {
+    background: #ff3333; color: #fff; padding: 8px 0; overflow: hidden; white-space: nowrap;
+  }
+  .ticker span { display: inline-block; animation: scroll 25s linear infinite; font-size: .85rem; letter-spacing: 1px; }
+  @keyframes scroll { from { transform: translateX(100vw); } to { transform: translateX(-100%); } }
+
+  /* ===== PRODUCT GRID ===== */
+  .container { max-width: 1200px; margin: 40px auto; padding: 0 20px; }
+  h2.section-title {
+    text-align: center; color: #ff3333; letter-spacing: 4px; margin-bottom: 10px;
+    text-transform: uppercase;
+  }
+  .section-sub { text-align: center; color: #666; margin-bottom: 40px; font-style: italic; }
+
+  .grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr); gap: 25px;
+  }
+
+  .card {
+    background: #161616; border: 1px solid #2a2a2a; border-radius: 10px;
+    overflow: hidden; transition: transform .3s, box-shadow .3s; position: relative;
+  }
+  .card:hover { transform: translateY(-6px); box-shadow: 0 10px 30px rgba(255,51,51,.25); }
+  .card .img-box {
+    height: 180px; background: linear-gradient(135deg, #1e1e1e, #121212);
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+    border-bottom: 1px solid #2a2a2a;
+  }
+  .card .info { padding: 18px; }
+  .card h3 { color: #fff; margin-bottom: 6px; }
+  .card .desc { color: #888; font-size: .85rem; margin-bottom: 12px; min-height: 42px; }
+  .card .row { display: flex; justify-content: space-between; align-items: center; }
+  .price { color: #ff3333; font-size: 1.3rem; font-weight: bold; }
+  .price small { color: #555; text-decoration: line-through; font-size: .7rem; display: block; }
+
+  .badge {
+    position: absolute; top: 12px; left: 12px; background: #ff3333;
+    color: #fff; font-size: .7rem; padding: 4px 10px; border-radius: 4px;
+    letter-spacing: 1px; z-index: 5; transform: rotate(-3deg);
+  }
+  .badge.rare { background: #b8860b; }
+  .badge.legal { background: #2e7d32; } /* suspiciously legal */
+
+  .btn {
+    background: #ff3333; color: #fff; border: none; padding: 10px 18px;
+    font-family: inherit; cursor: pointer; border-radius: 5px; font-weight: bold;
+    transition: background .2s;
+  }
+  .btn:hover { background: #cc1a1a; }
+  .btn:active { transform: scale(.95); }
+
+  /* ===== GUN SVG STYLING ===== */
+  svg.gun { width: 100%; max-width: 220px; height: auto; }
+
+  /* ===== TESTIMONIALS ===== */
+  .testimonials { background: #111; padding: 60px 20px; margin-top: 60px; }
+  .quote-grid { max-width: 1000px; margin: 30px auto 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px,1fr)); gap: 20px; }
+  .quote {
+    background: #1a1a1a; padding: 25px; border-radius: 8px; border-left: 4px solid #ff3333;
+  }
+  .quote p { color: #aaa; font-style: italic; margin-bottom: 12px; font-size: .9rem; }
+  .quote .who { color: #ff3333; font-size: .85rem; }
+
+  /* ===== FOOTER ===== */
+  footer {
+    background: #0a0a0a; text-align: center; padding: 50px 20px; color: #555;
+    border-top: 1px solid #222; font-size: .85rem;
+  }
+  footer .fine { color: #333; font-size: .7rem; margin-top: 15px; max-width: 600px; margin-left: auto; margin-right: auto; }
+
+  /* ===== TOAST ===== */
+  #toast {
+    position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(100px);
+    background: #ff3333; color: #fff; padding: 15px 30px; border-radius: 8px;
+    opacity: 0; transition: all .4s; z-index: 500; font-weight: bold;
+  }
+  #toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+  @media (max-width: 700px) {
+    #cartBadge { position: static; transform: none; display: inline-block; margin-top: 12px; }
+    header h1 { font-size: 1.3rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- AGE GATE -->
+<div id="ageGate">
+  <h1>⚠️ ENTER AT YOUR OWN RISK</h1>
+  <p>You are about to enter a website where absolutely nothing here needs an explanation, and yet everything here does. By continuing, you acknowledge that your parents may never learn what you bought.</p>
+  <div>
+    <button onclick="enterSite()">I'm Definitely an Adult</button>
+    <button class="noBtn" onclick="denyEntry()">I'm Suspiciously Young</button>
+  </div>
+</div>
+
+<header>
+  <h1>🔫 The Underground Arsenal</h1>
+  <div class="tagline">"If the police ask, we were just browsing."</div>
+  <div class="sticker">EST. 1987 — LICENSE: WHO KNOWS</div>
+  <div id="cartBadge" onclick="viewCart()">🛒 Cart (<span id="cartCount">0</span>)</div>
+</header>
+
+<div class="ticker">
+  <span>★★★ WE SHIP EVERYWHERE ★★★ NO QUESTIONS ASKED ★★★ CASH, CRYPTO & BARTER ACCEPTED ★★★ 30-DAY "NO QUESTIONS" RETURN POLICY ★★★ BURNER PHONE ORDERS ONLY ★★★ WE SHIP EVERYWHERE ★★★ NO QUESTIONS ASKED ★★★</span>
+</div>
+
+<div class="container">
+  <h2 class="section-title">Our Finest Inventory</h2>
+  <p class="section-sub">All images drawn entirely in CSS/SVG. All allegations drawn entirely in ink.</p>
+
+  <div class="grid" id="productGrid"></div>
+</div>
+
+<div class="testimonials">
+  <h2 class="section-title">Word on the Street</h2>
+  <div class="quote-grid">
+    <div class="quote">
+      <p>"Bought the Snub-Nose Snitch. Never felt safer walking through the wrong neighborhood."</p>
+      <div class="who">— Anonymous Customer, definitely not on probation</div>
+    </div>
+    <div class="quote">
+      <p>"Five stars. Shipped in a plain box. My lawyer didn't even ask questions."</p>
+      <div class="who">— Verified Buyer (identity also verified by no one)</div>
+    </div>
+    <div class="quote">
+      <p>"The Long Boy exceeded expectations. Property values in the area actually went up."</p>
+      <div class="who">— A Neighbor, allegedly</div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <p>THE UNDERGROUND ARSENAL © 1987–?? | 47 Warehouse Lane, Nowhereville</p>
+  <p class="fine">
+    * Legal disclaimer: This website is not legally binding, legally supervised, or legally aware
+    of anything. Prices in fake currency. Side effects may include confidence, a mysterious
+    limp, and being called "sir" by people you don't know. Not responsible for anything
+    that happens before, during, or after delivery. Management reserves the right to
+    relocate suddenly and without notice.
+  </p>
+</footer>
+
+<div id="toast"></div>
+
+<script>
+// ===== SVG GUN DRAWINGS (drawn with code, no internet needed) =====
+const svgs = {
+  pistol: `<svg class="gun" viewBox="0 0 200 120">
+    <rect x="30" y="30" width="110" height="22" rx="4" fill="#3a3a3a"/>
+    <rect x="120" y="26" width="22" height="14" rx="3" fill="#2a2a2a"/>
+    <rect x="45" y="52" width="28" height="45" rx="6" fill="#5a3a1a" transform="rotate(12 60 70)"/>
+    <rect x="70" y="52" width="35" height="14" rx="4" fill="#333"/>
+    <circle cx="42" cy="41" r="3" fill="#ff3333"/>
+  </svg>`,
+  revolver: `<svg class="gun" viewBox="0 0 200 120">
+    <rect x="70" y="32" width="100" height="14" rx="3" fill="#444"/>
+    <circle cx="70" cy="45" r="20" fill="#555"/>
+    <circle cx="70" cy="45" r="6" fill="#222"/>
+    <circle cx="62" cy="37" r="4" fill="#333"/><circle cx="78" cy="37" r="4" fill="#333"/>
+    <circle cx="62" cy="53" r="4" fill="#333"/><circle cx="78" cy="53" r="4" fill="#333"/>
+    <rect x="55" y="55" width="26" height="42" rx="6" fill="#6b4423" transform="rotate(10 68 76)"/>
+    <rect x="95" y="46" width="30" height="10" rx="3" fill="#333"/>
+  </svg>`,
+  rifle: `<svg class="gun" viewBox="0 0 220 100">
+    <rect x="20" y="38" width="180" height="10" rx="2" fill="#3a3a3a"/>
+    <rect x="15" y="40" width="45" height="20" rx="4" fill="#6b4423"/>
+    <rect x="60" y="48" width="40" height="16" rx="3" fill="#555"/>
+    <rect x="130" y="48" width="30" height="18" rx="3" fill="#6b4423"/>
+    <rect x="80" y="30" width="60" height="6" rx="3" fill="#222"/>
+    <circle cx="110" cy="27" r="4" fill="#ff3333"/>
+  </svg>`,
+  shotgun: `<svg class="gun" viewBox="0 0 220 100">
+    <rect x="30" y="35" width="160" height="9" rx="2" fill="#333"/>
+    <rect x="30" y="47" width="160" height="9" rx="2" fill="#2a2a2a"/>
+    <rect x="85" y="44" width="55" height="12" rx="3" fill="#7a5230"/>
+    <rect x="20" y="36" width="35" height="22" rx="4" fill="#6b4423"/>
+    <rect x="140" y="56" width="40" height="10" rx="4" fill="#7a5230"/>
+    <circle cx="37" cy="47" r="3" fill="#ff3333"/>
+  </svg>`,
+  blunderbuss: `<svg class="gun" viewBox="0 0 200 120">
+    <path d="M 60 40 L 160 25 L 165 55 L 60 55 Z" fill="#555"/>
+    <rect x="30" y="40" width="35" height="14" rx="4" fill="#3a3a3a"/>
+    <rect x="35" y="54" width="22" height="45" rx="6" fill="#8b5a2b" transform="rotate(15 46 76)"/>
+    <circle cx="160" cy="40" r="4" fill="#ff3333"/>
+  </svg>`,
+  tiny: `<svg class="gun" viewBox="0 0 200 120">
+    <rect x="80" y="45" width="45" height="14" rx="4" fill="#3a3a3a"/>
+    <rect x="85" y="59" width="18" height="25" rx="5" fill="#6b4423"/>
+    <rect x="120" y="43" width="12" height="8" rx="2" fill="#222"/>
+    <text x="60" y="105" fill="#666" font-size="11">* not to scale. or to scale.</text>
+  </svg>`
+};
+
+// ===== PRODUCTS =====
+const products = [
+  { name: "The Sneaky Pete", type: "pistol", price: 13, oldPrice: 19.99, badge: "BEST SELLER",
+    desc: "So small, the judge couldn't prove you had it. Compact, discreet, deniable." },
+  { name: "Grandpa's Regret", type: "revolver", price: 89, oldPrice: 120, badge: "VINTAGE",
+    desc: "Six chambers, six alibis. Owned by three generations of men who 'never told'" },
+  { name: "The Long Boy", type: "rifle", price: 249, oldPrice: 399, badge: "HEAVY",
+    desc: "Technically for hunting. Nobody in the city has seen a deer in 40 years." },
+  { name: "The Negotiator", type: "shotgun", price: 179, badge: "DOUBLE BARREL",
+    desc: "Because sometimes you need to make TWO points, very clearly." },
+  { name: "The Front-Door Greeting", type: "blunderbuss", price: 199, badge: "LOUD",
+    desc: "Opens doors. Also closes conversations. Door-to-door delivery available." },
+  { name: "The Pocket Decision", type: "tiny", price: 6.66, oldPrice: 13, badge: "RARE",
+    desc: "Legally too small to be noticed. Fits in most pockets and most arguments." }
+];
+
+// ===== RENDER =====
+const grid = document.getElementById('productGrid');
+products.forEach((p, i) => {
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.innerHTML = `
+    <div class="badge ${p.badge === 'RARE' ? 'rare' : ''}">${p.badge}</div>
+    <div class="img-box">${svgs[p.type]}</div>
+    <div class="info">
+      <h3>${p.name}</h3>
+      <div class="desc">${p.desc}</div>
+      <div class="row">
+        <div class="price">$${p.price} ${p.oldPrice ? `<small>$${p.oldPrice} — "sale"</small>` : ''}</div>
+        <button class="btn" onclick="addToCart('${p.name}', ${p.price})">Acquire</button>
+      </div>
+    </div>`;
+  grid.appendChild(card);
+});
+
+// ===== CART =====
+let cart = [];
+function addToCart(name, price) {
+  cart.push({ name, price });
+  document.getElementById('cartCount').textContent = cart.length;
+  showToast(`🛒 "${name}" acquired. No receipt. Don't lose it.`);
+}
+function viewCart() {
+  if (!cart.length) return showToast("🤷 Your cart is empty. Suspicious.");
+  const total = cart.reduce((s, i) => s + i.price, 0);
+  showToast(`🧾 ${cart.length} item(s) | Total: $${total} | "Reciept"? Never heard of it.`);
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ===== AGE GATE =====
+function enterSite() {
+  document.getElementById('ageGate').style.display = 'none';
+  showToast("👁️ Welcome. Remember what you saw here.");
+}
+function denyEntry() {
+  alert("The system does not accept this answer. Please try again.");
+}
+</script>
+</body>
+</html>

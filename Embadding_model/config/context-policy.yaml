@@ -1,0 +1,167 @@
+# =============================================================================
+# Embadding Model — central context management policy
+# =============================================================================
+# This is the SINGLE source of truth for the custom context-management
+# behaviour. The Hermes context-engine plugin (hermes_memory_context) and the
+# memory-provider plugin (hermes_local_memory) read this file at startup and
+# re-check it on every request (mtime-based reload — no restart needed for
+# most changes).
+#
+# These keys are OUR custom policy schema — they are NOT native Hermes
+# config.yaml keys. The only native Hermes keys this project sets are:
+#   context.engine:  hermes_memory_context
+#   memory.provider: hermes_local_memory
+#
+# Editing procedure:
+#   1. Edit this file (any editor).
+#   2. Save. The running plugins pick the change up within one turn
+#      (they stat the file before each use). If a plugin is unreachable,
+#      restart the Hermes gateway:  hermes gateway restart  (or restart the
+#      Desktop app). See docs/08-context-management.md §Reload.
+#   3. Verify: ask Hermes "/memory status" or check
+#      reports/ for the policy echo in the context-assembly log.
+# =============================================================================
+
+context_policy:
+  enabled: true
+
+  # --- History window -----------------------------------------------------
+  history:
+    # Target number of the MOST RECENT conversation tokens kept verbatim in
+    # the outgoing main-LLM request whenever model capacity permits.
+    # Tokens, not messages or characters. Cap: the engine reduces this
+    # automatically when the model's usable context is smaller (see budgets).
+    preferred_recent_tokens: 150000
+
+    # Fraction of the usable context budget allocated to recent history when
+    # the model is too small for the full preferred_recent_tokens. The engine
+    # computes: history_budget = min(preferred_recent_tokens,
+    # usable_context * smaller_model_fraction) and never exceeds it.
+    smaller_model_fraction: 0.57
+
+    # Keep messages in chronological order after selection (never reorder).
+    preserve_message_order: true
+
+    # Keep assistant tool_call messages together with their matching tool
+    # result messages — a split pair is never cut in half.
+    preserve_tool_pairs: true
+
+    # The newest user message is always included in full, even if it alone
+    # exceeds the remaining budget (the request then overflows the history
+    # target but never drops the active question).
+    preserve_latest_user_request: true
+
+  # --- Retrieval (hybrid memory search injected each turn) ----------------
+  retrieval:
+    enabled: true
+    # Use vector + full-text + keyword hybrid search (RRF fusion). When
+    # false, only keyword/full-text search runs.
+    hybrid_search: true
+    # Maximum tokens of retrieved memory context injected per turn.
+    max_tokens: 15000
+    # Maximum number of retrieved records (chunks/memories) per turn.
+    max_results: 20
+    # Exclude chunks already present in the active recent history from
+    # retrieval results (prevents duplicate injection).
+    exclude_active_history: true
+    # Merge overlapping/near-duplicate chunks before injection.
+    deduplicate: true
+    # Boost factors applied during rank fusion (relative weights).
+    recency_boost: 0.15
+    importance_boost: 0.25
+
+  # --- Rolling summaries ---------------------------------------------------
+  summary:
+    # Maintain incremental rolling summaries of history that falls OUTSIDE
+    # the recent window (never re-summarise the whole past each time).
+    enabled: true
+    # Maximum tokens of the combined summary block injected with a request.
+    max_tokens: 8000
+    # Update summaries incrementally (extend the previous summary) instead
+    # of regenerating from scratch.
+    incremental: true
+    # Minimum tokens of evicted history that must accumulate before a new
+    # summary update fires (avoids churning the LLM on every small turn).
+    min_evicted_tokens_to_update: 4000
+    # When the summary LLM call fails, fall back to deterministic
+    # (extractive) summarisation instead of dropping the context.
+    fallback_extractive: true
+
+  # --- Request budgets (tokens) -------------------------------------------
+  # Hard reservation targets subtracted from the model's usable context
+  # before the history budget is computed. The engine enforces:
+  #   history_budget = context_length
+  #                    - system_target - tools_target - document_target
+  #                    - output_reserve_target - safety_buffer_target
+  #   history_budget = min(history_budget, preferred_recent_tokens)
+  # and, when even that does not fit, sheds in the documented order:
+  #   retrieved chunks -> documents -> summaries -> older history,
+  #   while always preserving system prompt, latest user request, active
+  #   tool groups, and the output reserve.
+  budgets:
+    system_target: 5000
+    tools_target: 15000
+    document_target: 35000
+    output_reserve_target: 30000
+    safety_buffer_target: 4144
+
+  # --- Memory behaviour ----------------------------------------------------
+  memory:
+    # Archive permitted conversation history to PostgreSQL after each turn.
+    archive_conversations: true
+    # Extract durable facts from turns (rules first; main LLM only when
+    # idle and the turn looks substantive — never for trivial greetings).
+    automatic_fact_extraction: true
+    # Run indexing/extraction in background jobs (never block the reply).
+    background_processing: true
+    # Allow "/memory off" style per-session opt-out (tool + config).
+    allow_session_opt_out: true
+    # Chunking targets for long messages.
+    chunk_min_tokens: 400
+    chunk_max_tokens: 800
+    chunk_overlap_tokens: 75
+
+  # --- Privacy -------------------------------------------------------------
+  privacy:
+    # Redact secrets (keys/tokens/passwords) before anything is stored or
+    # sent to the embedding service. Hermes' own scrub runs first; this is
+    # the second layer for our storage path.
+    redact_secrets: true
+    # Keep memories isolated per Hermes profile (separate DB rows, no bleed).
+    isolate_profiles: true
+    # Scope retrieval to the active project by default (cross-project results
+    # only when explicitly requested).
+    isolate_projects_by_default: true
+    # Never send conversation content to cloud inference APIs.
+    external_inference: false
+    # Patterns never stored (regex, case-insensitive): banking numbers,
+    # employer-confidential markers, etc. Extend as needed.
+    never_store_patterns:
+      - "\\b(?:\\d[ -]?){12,19}\\b"        # long digit runs (card/account numbers)
+      - "(?i)\\bconfidential\\b"
+      - "(?i)\\bndas?\\b"
+
+  # --- Fallbacks (fail-open) -----------------------------------------------
+  fallback:
+    # If the memory service is unreachable, chat continues normally
+    # (no retrieval, no archiving) instead of failing the turn.
+    allow_memory_service_failure: true
+    # When the embedding server is down, degrade to keyword/FTS search.
+    allow_keyword_search: true
+    # When embeddings are unavailable entirely, still chat (no memory
+    # injection) rather than blocking the request.
+    allow_chat_without_embeddings: true
+
+  # --- Service endpoints (Ubuntu desktop, reached via SSH tunnel) ----------
+  endpoints:
+    embedding_base_url: "http://127.0.0.1:8002/v1"
+    memory_service_url: "http://127.0.0.1:8003"
+    # SSH tunnel used when the local ports are not reachable:
+    ssh_tunnel:
+      enabled: true
+      user: "piyush"
+      host: "ai-desktop.local"
+      key: "~/.ssh/id_ed25519_ai_desktop"
+      local_ports:
+        embedding: 8002
+        memory_service: 8003

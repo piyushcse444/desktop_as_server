@@ -1,0 +1,15 @@
+Ubuntu Desktop:
+	1) systemctl enable --now ssh
+	2) systemctl is-active avahi-daemon --> for hostname using
+
+Windows Laptop:
+	1) use putty:-
+		1) hostname -> ai-desktop
+		2) Connection -> Data 
+					Auto-login username -> Piyush
+	2) use WinSCP for sftp
+
+port forwarding from powershell:-
+
+	1) ssh -N -L 8080:127.0.0.1:8080 piyush@ai-desktop
+	

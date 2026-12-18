@@ -1,0 +1,68 @@
+# memory-config.example.yaml
+# Example settings for the memory service (FastAPI :8003) and its
+# PostgreSQL backend. The LIVE secrets are in
+# ~/model_learning/embedding_service/config/credentials.env (chmod 600);
+# this file documents the keys WITHOUT values (secrets never in docs).
+# See docs/05-postgresql-pgvector.md and docs/06-memory-service.md.
+
+memory_service:
+  # --- network ---
+  host: "127.0.0.1"
+  port: 8003
+  systemd_unit: "ai-memory-service.service"   # systemd USER unit
+  workers: 1                                  # single worker (in-process job worker)
+
+  # --- authentication ---
+  # Bearer token required on every endpoint except /health.
+  # Value lives in credentials.env -> MEMORY_SERVICE_TOKEN ***
+  # Windows-side copy for the Hermes plugin / PS scripts:
+  #   config/local-secrets/memory_service_token.txt
+  auth_enabled: true
+
+  # --- database ---
+  database:
+    name: "ai_memory"
+    app_role: "ai_memory_app"        # restricted role (no superuser)
+    admin: "piyush via unix socket"  # migrations + CREATE EXTENSION
+    host: "127.0.0.1"
+    port: 5432
+    # URL template (value in credentials.env -> AI_MEMORY_DB_URL):
+    #   postgresql://ai_memory_app:<PASSWORD>@127.0.0.1:5432/ai_memory
+    connect_timeout_sec: 3           # degrade fast, never block requests
+    fast_fail_cache_sec: 15          # cached "DB down" window (connection errors only)
+    extensions: ["vector", "pg_trgm"]
+    grants:                          # applied by setup script — REQUIRED:
+      - "GRANT ALL ON ALL TABLES IN SCHEMA public TO ai_memory_app"
+      - "GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO ai_memory_app"
+      - "ALTER DEFAULT PRIVILEGES FOR ROLE piyush IN SCHEMA public GRANT ALL ON TABLES TO ai_memory_app"
+
+  # --- embedding backend ---
+  embedding_base_url: "http://127.0.0.1:8002/v1"   # credentials.env EMBEDDING_BASE_URL
+  embedding_alias: "qwen-embedding"
+  embedding_dimensions: 1024
+  # Model-version scoping: every embedding row carries model_version_id;
+  # queries filter to the active version (no mixed vector spaces).
+
+  # --- chunking (policy.memory.*) ---
+  chunk_min_tokens: 400
+  chunk_max_tokens: 800
+  chunk_overlap_tokens: 75
+  chunk_aware_boundaries: ["sentence", "heading", "code_block"]
+
+  # --- retrieval ---
+  retrieval:
+    hybrid: true                     # vector + FTS + exact keyword, RRF fusion
+    rrf_k: 60
+    recency_boost: 0.15
+    importance_boost: 0.25
+    per_leg_isolation: true          # a failing leg degrades to [] (fail-open)
+    keyword_fallback_when_embedding_down: true
+
+  # --- background jobs ---
+  jobs:
+    poll_interval_sec: 5
+    skip_unchanged_content: true     # content-hash check — no re-embedding
+
+  # --- logging ---
+  log_file: "~/model_learning/embedding_service/logs/memory-service.log"
+  log_contains_conversation_text: false   # privacy-safe by design

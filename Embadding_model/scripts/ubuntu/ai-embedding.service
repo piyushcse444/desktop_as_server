@@ -1,0 +1,22 @@
+[Unit]
+Description=Embadding embedding server (Qwen3-Embedding-0.6B GGUF Q8_0, Vulkan iGPU, port 8002)
+Documentation=file:///home/piyush/model_learning/embedding_service/README.md
+After=network.target
+
+[Service]
+Type=exec
+WorkingDirectory=%h/model_learning/embedding_service
+ExecStart=/bin/bash -c 'source "$HOME/model_learning/embedding_service/config/embedding.env"; DEVARG=""; [ -n "$DEVICE" ] && DEVARG="--device $DEVICE"; exec "$LLAMA_CPP_DIR/build/bin/llama-server" -m "$MODEL_PATH" --alias "$ALIAS" --embedding --pooling last -c "$CTX_SIZE" -ub "$UBATCH" -ngl "${NG_LAYERS:-0}" --threads "$THREADS" -np 1 $DEVARG --host "$HOST" --port "$PORT"'
+Restart=on-failure
+RestartSec=5
+StartLimitIntervalSec=300
+StartLimitBurst=5
+TimeoutStopSec=20
+KillSignal=SIGTERM
+Nice=5
+# Dedicated log via journald; the nohup-style file log stays for the manual mode.
+StandardOutput=append:%h/model_learning/embedding_service/logs/embedding.service.log
+StandardError=append:%h/model_learning/embedding_service/logs/embedding.service.log
+
+[Install]
+WantedBy=default.target
